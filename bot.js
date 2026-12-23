@@ -173,6 +173,7 @@ exports.approved = async (u, g) => {
   }
   const m0 = H.byId(g.members[0]);
   await sayInGroup(g, L(m0, `Everyone said yes, so a new family is joining. Please welcome ${u.answers.name}! 👋`, `Semua bersetuju, jadi sebuah keluarga baharu menyertai. Sila alu-alukan ${u.answers.name}! 👋`));
+  g.welcomeText = H.welcome(g); // keep the match % on the status page the same as in the chat
   if (g.sandbox && !u.sim) await sayInGroup(g, H.welcome(g));
 };
 
