@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pondoku chat</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#FFFAF0;color:#212630;font:16px/1.45 Inter,system-ui,sans-serif}
+#app{max-width:560px;height:100dvh;margin:auto;display:flex;flex-direction:column;background:#ECE5DD}
+header{background:#075E54;color:#fff;padding:10px 14px;display:flex;gap:12px;align-items:center}
+header a{color:#fff;min-height:44px;display:flex;align-items:center;font-weight:600}header small{display:block;font-size:14px}
+.tabs{display:flex;background:#075E54}.tabs button{flex:1;min-height:48px;border:0;background:none;color:#fff;font:600 16px Inter,system-ui;border-bottom:4px solid transparent;cursor:pointer}
+.tabs button[aria-selected=true]{border-color:#fff}.dot{background:#F0B830;color:#212630;border-radius:12px;padding:1px 8px;font-size:13px;margin-left:6px}
+#msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:86%;background:#fff;border-radius:10px;padding:8px 12px;white-space:pre-wrap;align-self:flex-start;overflow-wrap:anywhere}.m.me{background:#D9FDD3;align-self:flex-end}
+.m small{display:block;text-align:right;color:#54656F;font-size:12px}.who{color:#075E54;font-size:14px;font-weight:700}
+.act{display:flex;gap:8px;padding:8px 10px 0;background:#F0F2F5}.act button,.vote button{flex:1;min-height:48px;border:1px solid #075E54;background:#fff;color:#075E54;border-radius:10px;font:600 16px Inter,system-ui;cursor:pointer}
+.vote{display:flex;gap:8px;margin-top:8px}.vote button[aria-pressed=true]{background:#075E54;color:#fff}
+form{display:flex;gap:8px;padding:10px;background:#F0F2F5}form input{flex:1;min-width:0;min-height:48px;border:1px solid #8696A0;border-radius:24px;padding:0 16px;font:inherit}
+form button{min-height:48px;border:0;border-radius:24px;padding:0 20px;background:#075E54;color:#fff;font:600 16px Inter,system-ui;cursor:pointer}
+.note{background:#FFE8AD;color:#40331A;font-size:14px;padding:6px 14px}:focus-visible{outline:3px solid #212630;outline-offset:2px}
+</style></head><body><div id="app"><header><a id="back" href="./"></a><div><b id="title"></b><small id="sub"></small></div></header>
+<div class="note" id="note"></div><div class="tabs" role="tablist"><button role="tab" id="t0" onclick="go(0)"></button><button role="tab" id="t1" onclick="go(1)" hidden></button></div>
+<div id="msgs" aria-live="polite"></div><div class="act" id="act"></div>
+<form id="f" onsubmit="send(event)"><input id="txt" autocomplete="off"><button id="sb"></button></form></div>
+<script>
+const T=localStorage.tok,$=i=>document.getElementById(i);if(!T)location.href='./';
+let S=null,tab=0,last='',busy=false;const t=(e,b)=>S?.lang==='bm'?b:e;
+const E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),F=s=>E(s).replace(/\*([^*\n]+)\*/g,'<b>$1</b>');
+async function api(p,b){const r=await fetch('/api/'+p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+T},body:b&&JSON.stringify(b)});if(r.status===401){location.href='./';throw 0}const j=await r.json();if(!r.ok)throw new Error(j.e);return j}
+async function load(){const s=await api('chat'),k=JSON.stringify(s)+tab;S=s;if(k!==last){last=k;draw()}}
+function go(i){tab=i;last='';draw()}
+function draw(){const g=S.group;if(!g)tab=0;document.documentElement.lang=S.lang==='bm'?'ms':'en';
+ $('back').textContent=t('‹ Back','‹ Kembali');$('title').textContent=tab?g.name:'Pondoku Helper';$('sub').textContent=tab?t('You','Anda')+', '+g.members.join(', '):t('Matching assistant','Pembantu padanan');
+ $('note').textContent=t('Prototype chat. The other families are samples.','Sembang prototaip. Keluarga lain ialah contoh.');
+ $('t0').textContent='Pondoku Helper';$('t1').hidden=!g;if(g)$('t1').innerHTML=E(g.name)+(g.poll&&g.poll.mine===undefined?'<span class="dot">1</span>':'');
+ [0,1].forEach(i=>$('t'+i).setAttribute('aria-selected',tab===i));
+ const vote=c=>{const p=g?.poll;if(!c.pollId)return'';if(!p||p.id!==c.pollId)return`<small style="text-align:left">${t('Vote closed','Undian ditutup')}</small>`;
+  return`<div class="vote"><button aria-pressed="${p.mine===true}" onclick="vote('${p.id}',true)">${t('Yes','Ya')}</button><button aria-pressed="${p.mine===false}" onclick="vote('${p.id}',false)">${t('No','Tidak')}</button></div><small style="text-align:left">${p.answered} ${t('of','daripada')} ${p.total} ${t('answered','telah menjawab')}</small>`};
+ $('msgs').innerHTML=(tab?g.chat:S.dm).map(c=>`<div class="m ${c.me?'me':''}">${c.me?'':'<span class="who">Pondoku Helper</span>\n'}${F(c.text)}${tab?vote(c):''}<small>${new Date(c.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</small></div>`).join('')||`<div class="m">${t('Please finish the form first. The Pondoku Helper will then message you here.','Sila lengkapkan borang dahulu. Pondoku Helper akan mesej anda di sini.')}</div>`;
+ $('act').innerHTML=tab?'':Array.from({length:S.options},(_,i)=>`<button onclick="say('${i+1}')">${i+1}</button>`).join('');$('act').hidden=!$('act').innerHTML;$('act').style.display=$('act').innerHTML?'':'none';
+ $('f').style.display=tab?'none':'';$('txt').placeholder=t('Type a message','Taip mesej');$('txt').setAttribute('aria-label',$('txt').placeholder);$('sb').textContent=t('Send','Hantar');
+ $('msgs').scrollTop=$('msgs').scrollHeight}
+async function run(p,b){if(busy)return;busy=true;try{await api(p,b)}catch(e){if(e?.message)alert(e.message)}busy=false;load()}
+const say=x=>run('chat/reply',{text:x}),vote=(id,yes)=>run('chat/vote',{pollId:id,yes});
+function send(e){e.preventDefault();const v=$('txt').value.trim();if(!v)return;$('txt').value='';say(v)}
+load();setInterval(()=>load().catch(()=>{}),2000);
+</script></body></html>

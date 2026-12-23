@@ -1,0 +1,4 @@
+node_modules/
+data.json
+.wwebjs_auth/
+.wwebjs_cache/
